@@ -48,6 +48,9 @@ targets:
     kind: mac-mini-launchd
     trigger: MANUAL — `npm run build` on the mini (tsc + vite build + ./scripts/restart-api.sh, which restarts through the ai.wmpc.sessions system LaunchDaemon)
     source: src/server.ts → dist/server.js, Express on port 3001
+    build_output: dist
+    build_sources: src
+    build_command: npm run build
     env: LAN
     url: http://localhost:3001 on the mini — /api/* AND the built SPA (from ../www/${APP_NAME}, override WEB_DIST); this is the tunnel's origin
     host: wmpcMacMini1
@@ -58,6 +61,9 @@ targets:
     kind: caddy-static
     trigger: MANUAL — `npm run build` on the mini; Vite writes DIRECTLY into ../../www/${APP_NAME}
     source: web/ → ../../www/sessionmanager (APP_NAME defaults to sessionmanager; emptyOutDir true)
+    build_output: ../www/sessionmanager
+    build_sources: web
+    build_command: npm run build
     env: LAN
     url: unknown — Caddy serves ../www/sessionmanager on the mini; the hostname is not recorded in this repo
     host: wmpcMacMini1
@@ -76,7 +82,7 @@ targets:
     rollback: changing or removing it needs root on the mini (sudo launchctl bootout system/ai.wmpc.sessions)
   - name: session-api-agent
     kind: mac-mini-launchd
-    trigger: NOT USED on the mini (the system daemon owns the port; install-api.sh refuses). For a machine without the daemon: MANUAL, one time — `./scripts/install-api.sh` on the mini after `npm run build` (idempotent). Once loaded, `npm run build`'s restart goes through `launchctl kickstart`.
+    trigger: "NOT USED on the mini (the system daemon owns the port; install-api.sh refuses). For a machine without the daemon: MANUAL, one time — `./scripts/install-api.sh` on the mini after `npm run build` (idempotent). Once loaded, `npm run build`'s restart goes through `launchctl kickstart`."
     source: launchd/com.wmpc.session-api.plist.template (REPO substituted by the installer)
     env: LAN
     url: http://localhost:3001 on the mini — the same API as the `api` target, now restarted by launchd after a reboot or crash
@@ -89,7 +95,7 @@ targets:
     trigger: MANUAL, one time — `./scripts/install-lesson-transcribe.sh` on the mini (idempotent; re-run after a pull that touches it). AFTER ANY PULL THAT MOVES THE ANALYZER PIN, `npm ci` BEFORE `npm run build:only` — see "The analyzer is a pinned dependency" below
     source: src/cli/lesson-transcribe.ts + src/services/lesson-transcribe.ts, via scripts/lesson-transcribe.sh, calling the pinned `lesson-analyzer` package (notronwest/lesson-analyzer, private) in process
     env: LAN
-    url: n/a — no listener; it reads /Volumes/wmpc-video/teaching and writes lessons.transcript and lessons.transcript_segments (one update) in the TSA Supabase; one-off backfill of segments for older lessons: npm run transcribe:backfill-segments [-- --dry-run]
+    url: "n/a — no listener; it reads /Volumes/wmpc-video/teaching and writes lessons.transcript and lessons.transcript_segments (one update) in the TSA Supabase; one-off backfill of segments for older lessons: npm run transcribe:backfill-segments [-- --dry-run]"
     host: wmpcMacMini1 (the committed TRANSCRIBE-HOST fact; every other machine exits 0)
     config_scope: repo-root .env (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, optional LESSON_DRAFT_URL + LESSON_DRAFT_SECRET — after attach it calls the prose drafter AND its sibling `draft-lesson-structured` with the same secret, the second failing open; optional LESSON_DRAFT_STRUCTURED_URL overrides the derived sibling URL; optional DISCORD_WEBHOOK_URL); every tick, after transcribing and even with nothing to transcribe, it also re-calls the structured drafter for up to 2 lessons whose draft was refused (30 minutes after the last failure, under 3 attempts; the drafter keeps the cap) and alerts once per lesson that reaches 3 attempts without a draft (remembered in ~/.local/state/wmpc-lesson-transcribe/draft-retry-alerted.json); models in ~/.local/share/wmpc-lesson-transcribe/
     verify: "npm run transcribe:self-test — every line ok; then npm run transcribe:status for what is transcribed, pending or silent; log at ~/.local/state/wmpc-lesson-transcribe/transcribe.log, which also names the analyzer commit if the installed one is not the pinned one"
@@ -101,7 +107,7 @@ targets:
     env: LAN
     url: n/a — no listener; it reads the recorder's segments and writes data/indexed-games/<court>.json
     host: wmpcMacMini1 (the committed INDEXER-HOST fact; every other machine exits 0)
-    config_scope: repo-root .env (SUPABASE_URL etc. for the occupancy read); optional INDEX_COURTS ("court4|Court #4|/dir;…"), INDEX_RECORDINGS_DIR (default /opt/wmpc/recordings — TODO confirm this is where the continuous recorder's segments are readable from on the mini)
+    config_scope: "repo-root .env (SUPABASE_URL etc. for the occupancy read); optional INDEX_COURTS (\"court4|Court #4|/dir;…\"), INDEX_RECORDINGS_DIR (default /opt/wmpc/recordings — TODO confirm this is where the continuous recorder's segments are readable from on the mini)"
     verify: "launchctl list | grep com.wmpc.game-indexer; then npm run index:nightly once by hand and read ~/.local/state/wmpc-game-indexer/index.log; data/indexed-games/court4.json must exist with an indexed_through"
     rollback: ./scripts/install-game-indexer.sh --uninstall (leaves the game store and state alone)
   - name: tunnel
