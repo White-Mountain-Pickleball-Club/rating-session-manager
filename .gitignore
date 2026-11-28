@@ -29,3 +29,6 @@ CLAUDE.md.tmp
 # no .jpg is tracked in this repo — an untracked one at the root wedged
 # fleet-sync on the mini (D-0144).
 *.jpg
+
+# Supabase CLI link cache (machine-local)
+supabase/.temp/

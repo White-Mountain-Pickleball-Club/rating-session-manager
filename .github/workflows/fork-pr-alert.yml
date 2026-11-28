@@ -32,7 +32,7 @@ jobs:
     # Only a fork. A pull request from a branch on this repository is Ron's own
     # work and does not need announcing.
     if: github.event.pull_request.head.repo.fork == true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.WMPC_RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
       - name: Post the card
         env:
