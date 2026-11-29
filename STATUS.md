@@ -8,6 +8,14 @@ design tokens adopted; public access via Cloudflare Tunnel + Access (PR open,
 not yet run on the mini).**
 Last updated: **2026-10-28**
 
+## 2026-11-29 — lesson write-up retry is live on the mini (518c0d4)
+
+Ron approved the ship (from daemon's fleet-fault ruling). Checkout at `c38b5b8` contains
+`518c0d4`; `npm run build:only` passed and `npm run transcribe:self-test` exited 0. There was no
+`npm ci` (lockfile unchanged since `f2eb41f`) and no API restart (server paths unchanged). A
+detailed lesson write-up that fails to draft is now retried on the next pass. Next: confirm on
+the next scheduled tick that a failed draft actually retries.
+
 ## 2026-11-14 — hand-copied recordings fix is live on the mini (#128, #129)
 
 Ron approved the ship. The mini moved `ed307d2` → `137b53b` by fast-forward (no lockfile
